@@ -1,0 +1,257 @@
+<!doctype html>
+<html lang="id">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>VetBroiler — Sistem Pakar Penyakit Ayam Broiler</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans:wght@400;500;600;700&display=swap"
+      rel="stylesheet"
+    />
+    <link rel="stylesheet" href="style.css?v=16" />
+  </head>
+  <body>
+    <header class="top noprint">
+      <a
+        class="mark"
+        href="#"
+        onclick="
+          switchTab('dashboard');
+          return false;
+        "
+        >VetBroiler<i>.</i></a
+      >
+      <nav>
+        <button data-tab="dashboard" onclick="switchTab('dashboard')">
+          <sup>01</sup>Ringkasan
+        </button>
+        <button data-tab="diagnosa" onclick="startConsultation()">
+          <sup>02</sup>Diagnosa
+        </button>
+        <button data-tab="penyakit" onclick="switchTab('penyakit')">
+          <sup>03</sup>Penyakit
+        </button>
+        <button data-tab="tree" onclick="switchTab('tree')">
+          <sup>04</sup>Pohon C4.5
+        </button>
+      </nav>
+    </header>
+    <main>
+      <section id="sec-dashboard" class="sec on">
+        <div class="hero">
+          <div>
+            <p class="kicker">Sistem pakar · Decision Tree C4.5</p>
+            <h1>
+              Ayam mulai sakit?<br /><em>Telusuri gejalanya,</em><br />satu
+              pertanyaan sekali jalan.
+            </h1>
+            <p class="lead">
+              Jawab pertanyaan ya/tidak tentang kondisi kandang. Sistem
+              menelusuri pohon keputusan yang dibangun dari dataset gejala, lalu
+              menyodorkan dugaan penyakit beserta langkah penanganannya.
+            </p>
+            <button class="btn" onclick="startConsultation()">
+              Mulai diagnosa <span>→</span>
+            </button>
+          </div>
+          <div class="stage" id="stage">
+            <canvas id="chick" aria-label="Model ayam 3D interaktif"></canvas>
+            <svg
+              class="callout-lines"
+              id="chick-callout-lines"
+              aria-hidden="true"
+            >
+              <defs>
+                <marker
+                  id="chick-arrow"
+                  markerWidth="7"
+                  markerHeight="7"
+                  refX="6"
+                  refY="3.5"
+                  orient="auto"
+                  markerUnits="strokeWidth"
+                >
+                  <path d="M0,0 L7,3.5 L0,7 Z" />
+                </marker>
+              </defs>
+              <line data-callout-line="head" marker-end="url(#chick-arrow)" />
+              <line data-callout-line="comb" marker-end="url(#chick-arrow)" />
+              <line data-callout-line="eye" marker-end="url(#chick-arrow)" />
+              <line data-callout-line="beak" marker-end="url(#chick-arrow)" />
+              <line data-callout-line="body" marker-end="url(#chick-arrow)" />
+              <line data-callout-line="wing" marker-end="url(#chick-arrow)" />
+              <line data-callout-line="leg" marker-end="url(#chick-arrow)" />
+            </svg>
+            <div class="callout-buttons" aria-label="Pilih bagian tubuh ayam">
+              <button class="callout" type="button" data-part="head">
+                Kepala &amp; leher
+              </button>
+              <button class="callout" type="button" data-part="comb">
+                Jengger &amp; pial
+              </button>
+              <button class="callout" type="button" data-part="eye">
+                Mata &amp; muka
+              </button>
+              <button class="callout" type="button" data-part="beak">
+                Paruh &amp; napas
+              </button>
+              <button class="callout" type="button" data-part="body">
+                Perut &amp; kotoran
+              </button>
+              <button class="callout" type="button" data-part="wing">
+                Bulu &amp; sayap
+              </button>
+              <button class="callout" type="button" data-part="leg">
+                Kaki &amp; sendi
+              </button>
+            </div>
+            <div class="tip" id="chick-tip">
+              <b>Ayam 3D interaktif</b
+              ><span
+                >Seret untuk memutar. Klik bagian tubuh untuk lihat gejala
+                terkait.</span
+              >
+            </div>
+          </div>
+        </div>
+        <aside class="sheet">
+          <div class="stat">
+            <b id="stat-diseases">8</b><span>jenis penyakit broiler</span>
+          </div>
+          <div class="stat">
+            <b id="stat-nodes">–</b><span>simpul pertanyaan hasil C4.5</span>
+          </div>
+          <div class="stat">
+            <b id="stat-cases">–</b><span>kasus pada dataset latih</span>
+          </div>
+          <div class="stat">
+            <b id="stat-acc">–</b
+            ><span>akurasi yang tercantum di PPT versi sebelumnya</span>
+          </div>
+        </aside>
+        <p class="note">
+          Angka 94,8% mengacu pada sistem versi sebelumnya sesuai PPT dan belum
+          diverifikasi ulang. LOOCV model aplikasi saat ini: 85% (34/40 kasus).
+          Hasil diagnosa hanya dugaan awal dan bukan pengganti pemeriksaan
+          dokter hewan.
+        </p>
+      </section>
+
+      <section id="sec-diagnosa" class="sec">
+        <div id="wizard-box" class="wizard">
+          <div class="qcol">
+            <p class="kicker">
+              Pertanyaan <span id="step-number">01</span> ·
+              <span id="node-title"></span>
+            </p>
+            <h2 id="question-text"></h2>
+            <div class="answers noprint">
+              <button class="ans yes" onclick="answerTree(true)">
+                Ya<small>gejala ada</small>
+              </button>
+              <button class="ans no" onclick="answerTree(false)">
+                Tidak<small>gejala tidak ada</small>
+              </button>
+            </div>
+            <button id="btn-back" class="link hid" onclick="goBack()">
+              ← kembali ke pertanyaan sebelumnya
+            </button>
+          </div>
+          <aside class="trail">
+            <p class="kicker">Jejak jawaban</p>
+            <ol id="tree-history"></ol>
+            <p class="mono" id="gain-badge"></p>
+          </aside>
+        </div>
+        <article id="result-box" class="report hid">
+          <div class="strip">
+            <span>Laporan diagnosa</span><span id="res-date"></span
+            ><span>DEC-C45-VET</span>
+          </div>
+          <div class="diagnosis-heading">
+            <div class="diagnosis-copy">
+              <p class="kicker">Penyakit teridentifikasi</p>
+              <h2 id="res-disease-name"></h2>
+              <p class="latin" id="res-latin"></p>
+            </div>
+            <div class="conf">
+              <span>Akurasi versi sebelumnya (sesuai PPT)</span>
+              <b id="res-model-accuracy">–</b>
+              <small id="res-current-accuracy"></small>
+              <small id="res-class-metrics"></small>
+              <small id="res-support"></small>
+            </div>
+          </div>
+          <div class="cols">
+            <section>
+              <h3>Gejala yang dijawab</h3>
+              <ul id="res-symptoms-list" class="syms"></ul>
+            </section>
+            <section>
+              <h3>Tentang penyakit</h3>
+              <p id="res-description"></p>
+            </section>
+            <section class="do">
+              <h3>Penanganan</h3>
+              <p id="res-treatment"></p>
+            </section>
+            <section>
+              <h3>Pencegahan</h3>
+              <p id="res-prevention"></p>
+            </section>
+          </div>
+          <p class="warn">
+            Dugaan awal, bukan pengganti pemeriksaan dokter hewan. Bila ayam
+            mati mendadak dalam jumlah banyak, segera hubungi dokter hewan atau
+            dinas peternakan setempat.
+          </p>
+          <div class="actions noprint">
+            <button class="btn" onclick="startConsultation()">
+              Konsultasi baru
+            </button>
+            <button class="btn ghost" onclick="window.print()">
+              Cetak / simpan PDF
+            </button>
+          </div>
+        </article>
+      </section>
+
+      <section id="sec-penyakit" class="sec">
+        <p class="kicker">Basis pengetahuan</p>
+        <h2 class="h-sec">Delapan penyakit yang dikenali</h2>
+        <div id="penyakit-cards" class="index"></div>
+      </section>
+
+      <section id="sec-tree" class="sec">
+        <p class="kicker">Mesin C4.5</p>
+        <h2 class="h-sec">Aturan IF–THEN</h2>
+        <div
+          class="table-scroll rules-table-scroll"
+          role="region"
+          aria-label="Aturan IF–THEN dan Info Gain dari split terakhir"
+          tabindex="0"
+        >
+          <table class="rules-table">
+            <thead>
+              <tr>
+                <th>Rule ID</th>
+                <th>Kombinasi kondisi gejala (IF)</th>
+                <th>Hasil klasifikasi penyakit (THEN)</th>
+                <th>Info Gain</th>
+              </tr>
+            </thead>
+            <tbody id="rules-list"></tbody>
+          </table>
+        </div>
+      </section>
+    </main>
+    <footer class="noprint">
+      <span>VetBroiler · Sistem pakar diagnosa penyakit ayam broiler</span
+      ><span>Metode Decision Tree C4.5</span>
+    </footer>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+    <script src="app.js?v=13"></script>
+  </body>
+</html>
